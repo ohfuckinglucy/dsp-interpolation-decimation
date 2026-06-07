@@ -1,6 +1,7 @@
 from matplotlib import pyplot as plt
 import numpy as np
 
+# Вычисление спектра сигнала в децибелах (дБ)
 def spectrum(signal, Ts):
     amp = np.fft.fft(signal)
     amp_db = np.fft.fftshift(20 * np.log10(np.abs(amp) / len(signal)))
@@ -8,6 +9,7 @@ def spectrum(signal, Ts):
     
     return amp_db, freq
 
+# Повышение частоты дискретизации в L раз
 def upsampling(signal, L):
     upsampled_signal = np.zeros(len(signal) * L)
     for i in range(0, len(signal)):
@@ -15,6 +17,7 @@ def upsampling(signal, L):
         
     return upsampled_signal
 
+# Генерирует ИХ ФНЧ (окно Хемминга)
 def LPF(M, fc):
     M = int(M)
     if (M % 2 == 0):
@@ -32,6 +35,7 @@ def LPF(M, fc):
         
     return h
     
+# Интерполяция: вставка нулей + сглаживающий ФНЧ
 def interpolator(signal, L, M, fc):
     upsampled_signal = upsampling(signal, L)
     h = LPF(M, fc)
@@ -39,33 +43,40 @@ def interpolator(signal, L, M, fc):
     
     return interpolated_signal * L
 
+# Понижение частоты дискретизации в L раз
 def decimator(upsampled_signal, L):
     return upsampled_signal[::L]
 
+# Расчет средней абсолютной ошибки (MAE) между сигналами в децибеллах (дБ)
 def MAE_calc(decimated_signal, signal):
     return 20 * np.log10(np.mean(np.abs(signal - decimated_signal)))
     
-fs = 1000
-Ts = 1/fs
-f = 250
-L = 3
+fs = 1000 # Исходная частота дискретизации
+Ts = 1/fs # Исходный период дискретизации
+f = 250   # Частота синуса (250 Гц)
+L = 3     # Коэффициент интерполяции/децимации
 
-fs_new = fs * L
+fs_new = fs * L # Новая частота дискретизации после интерполяции
 Ts_new = 1/fs_new
 
+# Расчет параметров фильтра
 fc = (fs / 2) / fs_new
 M = 3.3 / (((fs / 2) - f) / fs_new)
 
+# Генерация исходного сигнала и его спектра
 t = np.arange(0, 1, Ts)
 signal = np.sin(2 * np.pi * f * t)
 amp, freq = spectrum(signal, Ts)
 
+# Интерполяция
 interpolated_signal = interpolator(signal, L, M, fc)
 interpolated_amp, interpolated_freq = spectrum(interpolated_signal, Ts_new)
 
+# Децимация
 decimated_signal = decimator(interpolated_signal, L)
 decimated_amp, decimated_freq = spectrum(decimated_signal, Ts)
 
+# Визуализация результатов
 plt.figure(1)
 plt.subplot(2, 1, 1)
 plt.plot(signal)
@@ -120,6 +131,7 @@ plt.grid()
 plt.tight_layout()
 plt.savefig("images/Decimated_Signal")
 
+# Анализ ошибки по диапазону частота от 1 Гц до Найквиста
 MAE_list = []
 for f in range(1, 500):
     signal = np.sin(2 * np.pi * f * t)
